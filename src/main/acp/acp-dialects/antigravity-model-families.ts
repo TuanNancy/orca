@@ -119,10 +119,12 @@ function indexColonVariantEfforts(
 
 /** Maps a grouped selector's display name to its family when the variants under it agree. */
 function groupedFamilyByLabel(models: readonly ModelInfo[]): Map<string, string> {
+  const ids = new Set(models.map((model) => model.modelId))
   const familiesByLabel = new Map<string, Set<string>>()
   for (const model of models) {
     const parsed = parseAntigravityLevelModelId(model.modelId)
-    if (parsed?.separator !== ':') {
+    // A hyphen suffix on a real model id is not a family choice; colon variants still are.
+    if (!parsed || (parsed.separator === '-' && ids.has(parsed.family))) {
       continue
     }
     const label = model.name.replace(/\s*\([^()]+\)$/, '')
@@ -178,7 +180,15 @@ export function antigravityFamilyEfforts(
   }
   if (listed.length > 0) {
     const familyByLabel = groupedFamilyByLabel(models)
+    const labels = new Map<string, number>()
     for (const choice of listed) {
+      labels.set(choice.label, (labels.get(choice.label) ?? 0) + 1)
+    }
+    for (const choice of listed) {
+      // Duplicate selector names cannot say which option the name belongs to.
+      if (labels.get(choice.label) !== 1) {
+        continue
+      }
       if (result.has(choice.id) || models.some((model) => model.modelId === choice.id)) {
         continue
       }

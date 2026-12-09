@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { ANTIGRAVITY_ACP_DIALECT, antigravityListedFamilySelection } from './antigravity-dialect'
+import { antigravityFamilyEfforts } from './antigravity-model-families'
 import { acpConcreteModelId } from '../options/acp-model-menu'
 import { AcpStructuredOptions } from '../options/acp-structured-options'
 import { applyAcpSessionOption } from '../options/acp-session-option-write'
@@ -487,4 +488,23 @@ it('gives a grouped gateway selector the efforts of the family its display name 
   )
   const grouped = options.read().models.find((model) => model.id === 'gpt-6.2-sol-·-copilot')
   expect(grouped?.efforts.map((effort) => effort.value)).toEqual([...levels])
+})
+
+it('leaves a grouped selector unset when another family or selector shares its name', () => {
+  const models = [
+    { modelId: 'gw/f:low', name: 'Shared (Low)' },
+    { modelId: 'gw/f:high', name: 'Shared (High)' },
+    { modelId: 'other-high', name: 'Shared (High)' }
+  ]
+  expect(
+    antigravityFamilyEfforts(models, [{ id: 'shared-selector', label: 'Shared' }]).has(
+      'shared-selector'
+    )
+  ).toBe(false)
+  const duplicated = antigravityFamilyEfforts(models.slice(0, 2), [
+    { id: 'first', label: 'Shared' },
+    { id: 'second', label: 'Shared' }
+  ])
+  expect(duplicated.has('first')).toBe(false)
+  expect(duplicated.has('second')).toBe(false)
 })
